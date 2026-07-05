@@ -2,7 +2,6 @@ import type { CheckResult, PageData, RedirectChain } from '@hreflang-check/core'
 
 export function generateHtmlReport(result: CheckResult): string {
   const { pages, issues, redirectChains } = result;
-  const passCount = issues.length === 0 ? pages.length : pages.length - new Set(issues.map((i) => i.url)).size;
   const failCount = issues.length;
   const passRate = pages.length > 0 ? Math.round((pages.filter((p) => p.statusCode === 200).length / pages.length) * 100) : 0;
 
