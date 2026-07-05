@@ -1,0 +1,92 @@
+# hreflang-check
+
+Verify hreflang, canonical & locale routing on your **live site** — the way a search bot would. Catches multilingual SEO bugs that source-code linting can't.
+
+[![npm version](https://img.shields.io/npm/v/hreflang-check.svg)](https://www.npmjs.com/package/hreflang-check)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+
+## Why this exists
+
+Most multilingual SEO tools help you _write_ correct `hreflang`/`canonical` tags in your source code. None of them tell you whether what actually gets served to Googlebot in production matches what you intended.
+
+In practice, multilingual SEO breaks in ways source-code review never catches:
+
+- A CDN caches the wrong locale response and serves the wrong language at a given URL
+- `hreflang` tags are injected client-side only, invisible to bots that don't execute JS
+- Locale pages exist in your codebase but 404 in production due to a routing/deploy mismatch
+- `hreflang` pairs are asymmetric — page A points to page B, but B doesn't point back
+- `canonical` silently conflicts with `hreflang`, telling search engines to ignore a page you meant to index
+
+**hreflang-check** doesn't read your source code. It crawls your deployed URLs with real HTTP requests and inspects the raw HTML — the same thing a search engine sees — then fails your CI build if something's wrong.
+
+## Quick start
+
+```bash
+npx hreflang-check check --url https://example.com/sitemap.xml --locales ko,en,ja
+```
+
+Or against an explicit list of URLs:
+
+```bash
+npx hreflang-check check --urls https://example.com/about,https://example.com/pricing --locales ko,en,ja
+```
+
+Example output:
+
+```
+Page: /about
+  ✓ ko  200  hreflang symmetric  canonical OK
+  ✓ en  200  hreflang symmetric  canonical OK
+  ✗ ja  404  MISSING — declared in ko/en hreflang but not reachable
+
+Page: /pricing
+  ✓ ko  200  hreflang symmetric  canonical OK
+  ✗ en  200  hreflang MISMATCH — canonical points to /pricing?ref=en, not self
+
+2 issues found across 2 pages. Exiting with code 1.
+```
+
+## What it checks (Phase 1)
+
+- **Status code matrix** — fetches every `page × locale` combination and flags asymmetries (e.g. one locale returns 404 while others return 200 for what should be the same page)
+- **Hreflang symmetry** — verifies that alternate-language links reference each other correctly, and that `x-default` is present
+- **Canonical integrity** — verifies canonical tags exist and don't silently conflict with hreflang declarations
+- **No-JS by default** — reads raw HTML only, exactly as most crawlers do; catches metadata that only appears after client-side JS runs
+
+## Usage in CI
+
+```yaml
+# .github/workflows/seo-check.yml
+- name: Verify multilingual SEO
+  run: npx hreflang-check check --url https://staging.example.com/sitemap.xml --locales ko,en,ja
+```
+
+Exits non-zero on any failed check, so it fails the workflow the same way a test suite would.
+
+## Output formats
+
+```bash
+npx hreflang-check check --url ... --locales ... --format json
+```
+
+JSON output is designed for piping into other tooling or custom reporting.
+
+## What this is _not_
+
+- Not a source-code linter for `generateMetadata` / `next-intl` config — it doesn't read your codebase at all.
+- Not a replacement for `next-sitemap` — use that to _generate_ your sitemap, use this to _verify_ what it produces actually serves correctly.
+- Not a full-page rendering tool by default — no headless browser, no JS execution, so it's fast and dependency-light. Full-render mode (via Playwright) is planned as an opt-in package for teams that specifically need to check post-hydration metadata.
+
+## Roadmap
+
+- [x] Phase 1 — status code matrix, hreflang symmetry, canonical integrity, JSON/table output
+- [ ] Phase 2 — redirect chain analysis, static HTML report generation, official GitHub Action
+- [ ] Phase 3 — opt-in full-render mode (Playwright), Next.js config auto-detection
+
+## Contributing
+
+Issues and PRs welcome. See `CLAUDE.md` for architectural conventions if you're using Claude Code to contribute.
+
+## License
+
+MIT
