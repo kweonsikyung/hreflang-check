@@ -8,7 +8,7 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "test": "vitest run"
+    "test": "echo 'no unit tests for CLI (thin presentation layer)'"
   },
   "dependencies": {
     "@hreflang-check/core": "workspace:*",

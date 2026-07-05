@@ -123,8 +123,10 @@ function printTable(result: CheckResult): void {
 
   process.stdout.write(`\n${pages.length} page(s) fetched\n`);
 
+  printStatusMatrix(pages);
+
   if (issues.length === 0) {
-    process.stdout.write('\nAll checks passed.\n');
+    process.stdout.write('All checks passed.\n');
     return;
   }
 
@@ -144,8 +146,6 @@ function printTable(result: CheckResult): void {
       process.stdout.write(`    ${issue.detail}\n\n`);
     }
   }
-
-  printStatusMatrix(pages);
 }
 
 function printStatusMatrix(pages: PageData[]): void {

@@ -16,6 +16,14 @@ function normalizeUrl(url: string): string {
   }
 }
 
+function toAbsolute(href: string, base: string): string {
+  try {
+    return new URL(href, base).toString();
+  } catch {
+    return href;
+  }
+}
+
 export async function parseSitemap(url: string, userAgent: string): Promise<string[]> {
   const res = await fetch(url, { headers: { 'User-Agent': userAgent } });
   if (!res.ok) throw new Error(`Failed to fetch sitemap ${url}: HTTP ${res.status}`);
@@ -56,13 +64,15 @@ export async function fetchPage(url: string, userAgent: string): Promise<PageDat
     const hreflangLinks: HreflangLink[] = [];
     $('link[rel="alternate"][hreflang]').each((_, el) => {
       const hreflang = $(el).attr('hreflang');
-      const href = $(el).attr('href');
-      if (hreflang && href) {
+      const rawHref = $(el).attr('href');
+      if (hreflang && rawHref) {
+        const href = toAbsolute(rawHref, url);
         hreflangLinks.push({ hreflang: hreflang.toLowerCase(), href });
       }
     });
 
-    const canonical = $('link[rel="canonical"]').attr('href') ?? null;
+    const rawCanonical = $('link[rel="canonical"]').attr('href') ?? null;
+    const canonical = rawCanonical ? toAbsolute(rawCanonical, url) : null;
     return { url, statusCode, hreflangLinks, canonical };
   } catch (err) {
     return { url, statusCode: 0, hreflangLinks: [], canonical: null, error: String(err) };
