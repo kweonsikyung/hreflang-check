@@ -1,0 +1,22 @@
+{
+  "name": "hreflang-check",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "hreflang-check": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hreflang-check/core": "workspace:*",
+    "commander": "^12.0.0"
+  },
+  "devDependencies": {
+    "tsup": "^8.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^1.0.0"
+  }
+}

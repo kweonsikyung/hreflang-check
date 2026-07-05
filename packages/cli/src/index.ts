@@ -1,0 +1,212 @@
+import { Command } from 'commander';
+import { check, parseSitemap } from '@hreflang-check/core';
+import type { CheckResult, Issue, PageData } from '@hreflang-check/core';
+
+const program = new Command();
+
+program
+  .name('hreflang-check')
+  .description('Verify multilingual SEO integrity: hreflang tags, canonicals, and status codes')
+  .version('0.1.0');
+
+program
+  .command('check')
+  .description('Crawl URLs and run all SEO checks')
+  .option('--sitemap <url>', 'Sitemap XML URL to crawl')
+  .option('--url <url...>', 'Explicit page URL(s) to check (repeatable)')
+  .option('--locales <locales>', 'Expected locale codes, comma-separated (e.g. en,ko,ja)')
+  .option('--format <format>', 'Output format: table or json', 'table')
+  .option('--user-agent <ua>', 'Custom User-Agent string', 'hreflang-check/0.1.0')
+  .option('--concurrency <n>', 'Max concurrent requests', '5')
+  .option(
+    '--spoof-googlebot',
+    // Some sites serve different content to known bot UAs — use this flag to detect that.
+    'Send Googlebot User-Agent instead (explicit opt-in; can affect content served)',
+  )
+  .action(async (opts) => {
+    const format = opts.format as 'table' | 'json';
+
+    if (!opts.sitemap && (!opts.url || opts.url.length === 0)) {
+      process.stderr.write('Error: provide --sitemap <url> or --url <url>\n');
+      process.exit(1);
+    }
+
+    const userAgent = opts.spoofGooglebot
+      ? 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'
+      : opts.userAgent;
+
+    const concurrency = parseInt(opts.concurrency, 10);
+
+    let urls: string[] = opts.url ?? [];
+
+    if (opts.sitemap) {
+      try {
+        process.stderr.write(`Parsing sitemap: ${opts.sitemap}\n`);
+        const sitemapUrls = await parseSitemap(opts.sitemap, userAgent);
+        urls = [...urls, ...sitemapUrls];
+      } catch (err) {
+        process.stderr.write(`Error parsing sitemap: ${err}\n`);
+        process.exit(1);
+      }
+    }
+
+    if (urls.length === 0) {
+      process.stderr.write('Error: no URLs found to check\n');
+      process.exit(1);
+    }
+
+    process.stderr.write(`Fetching ${urls.length} URL(s)...\n`);
+
+    let result: CheckResult;
+    try {
+      result = await check(urls, { userAgent, concurrency });
+    } catch (err) {
+      process.stderr.write(`Error during crawl: ${err}\n`);
+      process.exit(1);
+    }
+
+    if (opts.locales) {
+      const expectedLocales = (opts.locales as string).split(',').map((l: string) => l.trim());
+      result = checkMissingLocales(result, expectedLocales);
+    }
+
+    if (format === 'json') {
+      process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+    } else {
+      printTable(result);
+    }
+
+    process.exit(result.pass ? 0 : 1);
+  });
+
+function localeMatches(expected: string, found: string): boolean {
+  return found === expected || found.startsWith(`${expected}-`);
+}
+
+function checkMissingLocales(result: CheckResult, expectedLocales: string[]): CheckResult {
+  const extraIssues: Issue[] = [];
+
+  for (const page of result.pages) {
+    if (page.statusCode !== 200 || page.hreflangLinks.length === 0) continue;
+    for (const locale of expectedLocales) {
+      const hasMatch = page.hreflangLinks.some((l) => localeMatches(locale, l.hreflang));
+      if (!hasMatch) {
+        extraIssues.push({
+          type: 'missing-locale',
+          url: page.url,
+          detail: `Expected locale "${locale}" (or "${locale}-*" variant) not found in hreflang links`,
+        });
+      }
+    }
+  }
+
+  const allIssues = [...result.issues, ...extraIssues];
+  return { ...result, issues: allIssues, pass: allIssues.length === 0 };
+}
+
+function printTable(result: CheckResult): void {
+  const { pages, issues } = result;
+
+  process.stdout.write('\nPages fetched:\n');
+
+  const statusWidth = 6;
+  const urlWidth = Math.min(80, Math.max(30, ...pages.map((p) => p.url.length)));
+
+  for (const page of pages) {
+    const status = page.error
+      ? 'ERR'
+      : String(page.statusCode).padStart(statusWidth - 1);
+    const url = page.url.padEnd(urlWidth);
+    const flag = page.statusCode !== 200 ? ' !' : '';
+    process.stdout.write(`  ${status}  ${url}${flag}\n`);
+  }
+
+  process.stdout.write(`\n${pages.length} page(s) fetched\n`);
+
+  if (issues.length === 0) {
+    process.stdout.write('\nAll checks passed.\n');
+    return;
+  }
+
+  process.stdout.write(`\nIssues found: ${issues.length}\n\n`);
+
+  const byType = new Map<string, Issue[]>();
+  for (const issue of issues) {
+    const group = byType.get(issue.type) ?? [];
+    group.push(issue);
+    byType.set(issue.type, group);
+  }
+
+  for (const [type, typeIssues] of byType) {
+    process.stdout.write(`  [${type}] (${typeIssues.length})\n`);
+    for (const issue of typeIssues) {
+      process.stdout.write(`    ${issue.url}\n`);
+      process.stdout.write(`    ${issue.detail}\n\n`);
+    }
+  }
+
+  printStatusMatrix(pages);
+}
+
+function printStatusMatrix(pages: PageData[]): void {
+  const urlToPage = new Map<string, PageData>();
+  for (const page of pages) urlToPage.set(page.url, page);
+
+  const groups: { representative: string; locales: Map<string, number> }[] = [];
+  const assigned = new Set<string>();
+
+  for (const page of pages) {
+    if (assigned.has(page.url) || page.hreflangLinks.length === 0) continue;
+
+    const locales = new Map<string, number>();
+    const groupUrls = new Set<string>([page.url]);
+
+    for (const link of page.hreflangLinks) {
+      if (link.hreflang === 'x-default') continue;
+      const target = urlToPage.get(link.href);
+      if (target) {
+        locales.set(link.hreflang, target.statusCode);
+        groupUrls.add(link.href);
+      }
+    }
+
+    if (locales.size >= 2) {
+      groups.push({ representative: page.url, locales });
+      for (const url of groupUrls) assigned.add(url);
+    }
+  }
+
+  if (groups.length === 0) return;
+
+  const allLocales = Array.from(
+    new Set(groups.flatMap((g) => Array.from(g.locales.keys()))),
+  ).sort();
+
+  const repWidth = Math.min(
+    60,
+    Math.max(20, ...groups.map((g) => g.representative.length)),
+  );
+  const colWidth = 7;
+
+  process.stdout.write('\nStatus Code Matrix:\n');
+  const header =
+    'URL'.padEnd(repWidth) + allLocales.map((l) => l.padStart(colWidth)).join('');
+  process.stdout.write(`  ${header}\n`);
+  process.stdout.write(`  ${'-'.repeat(header.length)}\n`);
+
+  for (const group of groups) {
+    const row = group.representative.padEnd(repWidth);
+    const cols = allLocales
+      .map((locale) => {
+        const code = group.locales.get(locale);
+        const cell = code !== undefined ? String(code) : '-';
+        return (code !== 200 && code !== undefined ? `${cell}!` : cell).padStart(colWidth);
+      })
+      .join('');
+    process.stdout.write(`  ${row}${cols}\n`);
+  }
+
+  process.stdout.write('\n');
+}
+
+program.parse(process.argv);
