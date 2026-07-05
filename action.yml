@@ -1,0 +1,85 @@
+name: hreflang-check
+description: Verify multilingual SEO integrity — hreflang symmetry, canonical tags, status codes, and redirect chains
+
+inputs:
+  url:
+    description: Page URL(s) to check, comma-separated
+    required: false
+  sitemap:
+    description: Sitemap XML URL to crawl
+    required: false
+  locales:
+    description: Expected locale codes, comma-separated (e.g. en,ko,ja)
+    required: false
+  format:
+    description: Output format — table or json
+    required: false
+    default: table
+  report:
+    description: Path to write an HTML report file (e.g. ./hreflang-report.html)
+    required: false
+  fail-on-error:
+    description: Fail the action when issues are found
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4
+      with:
+        version: latest
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: Install dependencies
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: pnpm install --frozen-lockfile
+
+    - name: Build CLI
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: pnpm build
+
+    - name: Run hreflang-check
+      shell: bash
+      env:
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_SITEMAP: ${{ inputs.sitemap }}
+        INPUT_LOCALES: ${{ inputs.locales }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_REPORT: ${{ inputs.report }}
+        INPUT_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
+      run: |
+        ARGS=""
+
+        if [ -n "$INPUT_SITEMAP" ]; then
+          ARGS="$ARGS --sitemap $INPUT_SITEMAP"
+        fi
+
+        if [ -n "$INPUT_URL" ]; then
+          IFS=',' read -ra URLS <<< "$INPUT_URL"
+          for u in "${URLS[@]}"; do
+            ARGS="$ARGS --url $u"
+          done
+        fi
+
+        if [ -n "$INPUT_LOCALES" ]; then
+          ARGS="$ARGS --locales $INPUT_LOCALES"
+        fi
+
+        if [ -n "$INPUT_REPORT" ]; then
+          ARGS="$ARGS --report $INPUT_REPORT"
+        fi
+
+        ARGS="$ARGS --format $INPUT_FORMAT"
+
+        node "${{ github.action_path }}/packages/cli/dist/index.js" check $ARGS
+        EXIT_CODE=$?
+
+        if [ "$INPUT_FAIL_ON_ERROR" = "true" ]; then
+          exit $EXIT_CODE
+        fi

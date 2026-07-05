@@ -11,6 +11,15 @@ export interface PageData {
   error?: string;
 }
 
+export interface RedirectChain {
+  startUrl: string;
+  chain: string[];
+  hopCount: number;
+  hasLoop: boolean;
+  finalUrl: string;
+  canonicalMismatch: boolean;
+}
+
 export type IssueType =
   | 'missing-reciprocal'
   | 'missing-x-default'
@@ -18,7 +27,10 @@ export type IssueType =
   | 'canonical-missing'
   | 'canonical-conflicts-hreflang'
   | 'status-non-200'
-  | 'status-asymmetry';
+  | 'status-asymmetry'
+  | 'redirect-loop'
+  | 'redirect-too-many-hops'
+  | 'redirect-canonical-mismatch';
 
 export interface Issue {
   type: IssueType;
@@ -29,5 +41,6 @@ export interface Issue {
 export interface CheckResult {
   pages: PageData[];
   issues: Issue[];
+  redirectChains: RedirectChain[];
   pass: boolean;
 }

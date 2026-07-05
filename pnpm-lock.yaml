@@ -13,6 +13,9 @@ importers:
       '@hreflang-check/core':
         specifier: workspace:*
         version: link:../core
+      '@hreflang-check/reporter-html':
+        specifier: workspace:*
+        version: link:../reporter-html
       commander:
         specifier: ^12.0.0
         version: 12.1.0
@@ -32,6 +35,22 @@ importers:
       cheerio:
         specifier: ^1.0.0
         version: 1.2.0
+    devDependencies:
+      tsup:
+        specifier: ^8.0.0
+        version: 8.5.1(postcss@8.5.16)(typescript@5.9.3)
+      typescript:
+        specifier: ^5.0.0
+        version: 5.9.3
+      vitest:
+        specifier: ^1.0.0
+        version: 1.6.1
+
+  packages/reporter-html:
+    dependencies:
+      '@hreflang-check/core':
+        specifier: workspace:*
+        version: link:../core
     devDependencies:
       tsup:
         specifier: ^8.0.0

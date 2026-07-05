@@ -1,6 +1,8 @@
 import { Command } from 'commander';
+import { writeFileSync } from 'node:fs';
 import { check, parseSitemap } from '@hreflang-check/core';
-import type { CheckResult, Issue, PageData } from '@hreflang-check/core';
+import type { CheckResult, Issue, PageData, RedirectChain } from '@hreflang-check/core';
+import { generateHtmlReport } from '@hreflang-check/reporter-html';
 
 const program = new Command();
 
@@ -18,6 +20,7 @@ program
   .option('--format <format>', 'Output format: table or json', 'table')
   .option('--user-agent <ua>', 'Custom User-Agent string', 'hreflang-check/0.1.0')
   .option('--concurrency <n>', 'Max concurrent requests', '5')
+  .option('--report <path>', 'Write a self-contained HTML report to this path (e.g. ./report.html)')
   .option(
     '--spoof-googlebot',
     // Some sites serve different content to known bot UAs — use this flag to detect that.
@@ -76,6 +79,12 @@ program
       printTable(result);
     }
 
+    if (opts.report) {
+      const html = generateHtmlReport(result);
+      writeFileSync(opts.report, html, 'utf8');
+      process.stderr.write(`HTML report written to ${opts.report}\n`);
+    }
+
     process.exit(result.pass ? 0 : 1);
   });
 
@@ -104,8 +113,23 @@ function checkMissingLocales(result: CheckResult, expectedLocales: string[]): Ch
   return { ...result, issues: allIssues, pass: allIssues.length === 0 };
 }
 
+function printRedirectChains(chains: RedirectChain[]): void {
+  const active = chains.filter((c) => c.hopCount > 0 || c.hasLoop);
+  if (active.length === 0) return;
+
+  process.stdout.write('\nRedirect Chains:\n');
+  for (const rc of active) {
+    const tag = rc.hasLoop ? ' [LOOP]' : rc.hopCount >= 2 ? ' [!]' : '';
+    process.stdout.write(`  ${rc.chain.join(' → ')}${tag}\n`);
+    if (rc.canonicalMismatch) {
+      process.stdout.write(`    canonical mismatch → expected ${rc.finalUrl}\n`);
+    }
+  }
+  process.stdout.write('\n');
+}
+
 function printTable(result: CheckResult): void {
-  const { pages, issues } = result;
+  const { pages, issues, redirectChains } = result;
 
   process.stdout.write('\nPages fetched:\n');
 
@@ -124,6 +148,7 @@ function printTable(result: CheckResult): void {
   process.stdout.write(`\n${pages.length} page(s) fetched\n`);
 
   printStatusMatrix(pages);
+  printRedirectChains(redirectChains);
 
   if (issues.length === 0) {
     process.stdout.write('All checks passed.\n');

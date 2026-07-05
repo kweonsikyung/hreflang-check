@@ -77,10 +77,54 @@ JSON output is designed for piping into other tooling or custom reporting.
 - Not a replacement for `next-sitemap` — use that to _generate_ your sitemap, use this to _verify_ what it produces actually serves correctly.
 - Not a full-page rendering tool by default — no headless browser, no JS execution, so it's fast and dependency-light. Full-render mode (via Playwright) is planned as an opt-in package for teams that specifically need to check post-hydration metadata.
 
+## GitHub Actions
+
+Add to your workflow with `uses: ./` (local repo) or point to the published action once released:
+
+```yaml
+# .github/workflows/seo-check.yml
+name: SEO integrity check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  hreflang:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./
+        with:
+          sitemap: https://www.example.com/sitemap.xml
+          locales: en,ko,ja
+          report: ./hreflang-report.html
+          fail-on-error: 'true'
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hreflang-report
+          path: hreflang-report.html
+```
+
+**Inputs:**
+
+| Input | Required | Default | Description |
+|---|---|---|---|
+| `sitemap` | one of sitemap/url | — | Sitemap XML URL |
+| `url` | one of sitemap/url | — | Comma-separated page URLs |
+| `locales` | no | — | Expected locale codes (e.g. `en,ko,ja`) |
+| `format` | no | `table` | `table` or `json` |
+| `report` | no | — | Path to write HTML report |
+| `fail-on-error` | no | `true` | Fail action on any issue |
+
 ## Roadmap
 
 - [x] Phase 1 — status code matrix, hreflang symmetry, canonical integrity, JSON/table output
-- [ ] Phase 2 — redirect chain analysis, static HTML report generation, official GitHub Action
+- [x] Phase 2 — redirect chain analysis, static HTML report generation, official GitHub Action
 - [ ] Phase 3 — opt-in full-render mode (Playwright), Next.js config auto-detection
 
 ## Contributing

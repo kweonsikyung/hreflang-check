@@ -6,7 +6,7 @@ export interface CrawlOptions {
   concurrency?: number;
 }
 
-const DEFAULT_USER_AGENT = 'hreflang-check/0.1.0';
+export const DEFAULT_USER_AGENT = 'hreflang-check/0.1.0';
 
 function normalizeUrl(url: string): string {
   try {
