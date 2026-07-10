@@ -1,14 +1,44 @@
 {
   "name": "hreflang-check",
   "version": "0.1.0",
+  "description": "Verify hreflang, canonical, and locale routing on your live site — the way a search bot would",
   "type": "module",
   "bin": {
     "hreflang-check": "./dist/index.js"
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
     "test": "echo 'no unit tests for CLI (thin presentation layer)'"
+  },
+  "keywords": [
+    "hreflang",
+    "seo",
+    "i18n",
+    "internationalization",
+    "multilingual",
+    "canonical",
+    "crawler",
+    "cli",
+    "lint"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kweonsikyung/hreflang-check.git"
+  },
+  "homepage": "https://github.com/kweonsikyung/hreflang-check#readme",
+  "bugs": {
+    "url": "https://github.com/kweonsikyung/hreflang-check/issues"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "dependencies": {
     "@hreflang-check/core": "workspace:*",
