@@ -5,6 +5,7 @@ import type { CheckResult, Issue, PageData, RedirectChain } from '@hreflang-chec
 import { generateHtmlReport } from '@hreflang-check/reporter-html';
 import { fetchPageRendered, comparePageData } from '@hreflang-check/render';
 import type { RenderDiff, RenderOptions } from '@hreflang-check/render';
+import { readNextI18nConfig, findNextConfig } from '@hreflang-check/next';
 
 const program = new Command();
 
@@ -19,6 +20,7 @@ program
   .option('--sitemap <url>', 'Sitemap XML URL to crawl')
   .option('--url <url...>', 'Explicit page URL(s) to check (repeatable)')
   .option('--locales <locales>', 'Expected locale codes, comma-separated (e.g. en,ko,ja)')
+  .option('--next-config <path>', 'Path to next.config.js/mjs — auto-detects locales from i18n.locales')
   .option('--format <format>', 'Output format: table or json', 'table')
   .option('--user-agent <ua>', 'Custom User-Agent string', 'hreflang-check/0.1.0')
   .option('--concurrency <n>', 'Max concurrent requests', '5')
@@ -38,6 +40,18 @@ program
     if (!opts.sitemap && (!opts.url || opts.url.length === 0)) {
       process.stderr.write('Error: provide --sitemap <url> or --url <url>\n');
       process.exit(1);
+    }
+
+    if (opts.nextConfig && !opts.locales) {
+      try {
+        const configPath = opts.nextConfig as string;
+        const i18n = await readNextI18nConfig(configPath);
+        opts.locales = i18n.locales.join(',');
+        process.stderr.write(`Detected locales from Next.js config: ${opts.locales}\n`);
+      } catch (err) {
+        process.stderr.write(`Error reading Next.js config: ${err}\n`);
+        process.exit(1);
+      }
     }
 
     const userAgent = opts.spoofGooglebot
