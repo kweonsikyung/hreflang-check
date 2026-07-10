@@ -77,8 +77,8 @@ runs:
 
         ARGS="$ARGS --format $INPUT_FORMAT"
 
-        node "${{ github.action_path }}/packages/cli/dist/index.js" check $ARGS
-        EXIT_CODE=$?
+        node "${{ github.action_path }}/packages/cli/dist/index.js" check $ARGS || EXIT_CODE=$?
+        EXIT_CODE=${EXIT_CODE:-0}
 
         if [ "$INPUT_FAIL_ON_ERROR" = "true" ]; then
           exit $EXIT_CODE
