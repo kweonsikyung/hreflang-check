@@ -119,6 +119,7 @@ jobs:
 | `locales` | no | — | Expected locale codes (e.g. `en,ko,ja`) |
 | `format` | no | `table` | `table` or `json` |
 | `report` | no | — | Path to write HTML report |
+| `render` | no | `false` | Diff raw HTML vs Playwright-rendered DOM (requires playwright) |
 | `fail-on-error` | no | `true` | Fail action on any issue |
 
 ## Roadmap
