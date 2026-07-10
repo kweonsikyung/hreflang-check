@@ -3,6 +3,8 @@ import { writeFileSync } from 'node:fs';
 import { check, parseSitemap } from '@hreflang-check/core';
 import type { CheckResult, Issue, PageData, RedirectChain } from '@hreflang-check/core';
 import { generateHtmlReport } from '@hreflang-check/reporter-html';
+import { fetchPageRendered, comparePageData } from '@hreflang-check/render';
+import type { RenderDiff, RenderOptions } from '@hreflang-check/render';
 
 const program = new Command();
 
@@ -21,6 +23,10 @@ program
   .option('--user-agent <ua>', 'Custom User-Agent string', 'hreflang-check/0.1.0')
   .option('--concurrency <n>', 'Max concurrent requests', '5')
   .option('--report <path>', 'Write a self-contained HTML report to this path (e.g. ./report.html)')
+  .option(
+    '--render',
+    'Also fetch each page with Playwright and diff raw HTML vs fully-rendered DOM (requires playwright installed)',
+  )
   .option(
     '--spoof-googlebot',
     // Some sites serve different content to known bot UAs — use this flag to detect that.
@@ -73,19 +79,35 @@ program
       result = checkMissingLocales(result, expectedLocales);
     }
 
+    let renderDiffs: RenderDiff[] | undefined;
+    if (opts.render) {
+      process.stderr.write(`Running Playwright render comparison for ${result.pages.length} page(s)...\n`);
+      try {
+        renderDiffs = await runRenderDiffs(result.pages, {
+          userAgent,
+          concurrency,
+        });
+      } catch (err) {
+        process.stderr.write(`Render error: ${err}\n`);
+        process.exit(1);
+      }
+    }
+
     if (format === 'json') {
-      process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+      process.stdout.write(JSON.stringify(renderDiffs ? { ...result, renderDiffs } : result, null, 2) + '\n');
     } else {
       printTable(result);
+      if (renderDiffs) printRenderDiffs(renderDiffs);
     }
 
     if (opts.report) {
-      const html = generateHtmlReport(result);
+      const html = generateHtmlReport(result, renderDiffs);
       writeFileSync(opts.report, html, 'utf8');
       process.stderr.write(`HTML report written to ${opts.report}\n`);
     }
 
-    process.exit(result.pass ? 0 : 1);
+    const hasRenderIssue = renderDiffs ? renderDiffs.some((d) => d.hasDiff) : false;
+    process.exit(result.pass && !hasRenderIssue ? 0 : 1);
   });
 
 function localeMatches(expected: string, found: string): boolean {
@@ -232,6 +254,61 @@ function printStatusMatrix(pages: PageData[]): void {
   }
 
   process.stdout.write('\n');
+}
+
+async function runRenderDiffs(
+  pages: PageData[],
+  options: { userAgent: string; concurrency: number },
+): Promise<RenderDiff[]> {
+  const renderOptions: RenderOptions = { userAgent: options.userAgent };
+  const diffs: RenderDiff[] = [];
+
+  for (let i = 0; i < pages.length; i += options.concurrency) {
+    const batch = pages.slice(i, i + options.concurrency);
+    const batchResults = await Promise.all(
+      batch.map(async (page) => {
+        if (page.statusCode !== 200) return null;
+        const rendered = await fetchPageRendered(page.url, renderOptions);
+        return comparePageData(page, rendered);
+      }),
+    );
+    for (const diff of batchResults) {
+      if (diff) diffs.push(diff);
+    }
+  }
+
+  return diffs;
+}
+
+function printRenderDiffs(diffs: RenderDiff[]): void {
+  const active = diffs.filter((d) => d.hasDiff);
+  if (active.length === 0) {
+    process.stdout.write('Render check: raw HTML matches fully-rendered DOM for all pages.\n');
+    return;
+  }
+
+  process.stdout.write(`\nRender Diffs (${active.length} page(s) differ between raw HTML and JS-rendered DOM):\n\n`);
+  for (const diff of active) {
+    process.stdout.write(`  ${diff.url}\n`);
+    if (diff.hreflangOnlyInJs.length > 0) {
+      process.stdout.write(`    hreflang only in JS render (invisible to bots):\n`);
+      for (const link of diff.hreflangOnlyInJs) {
+        process.stdout.write(`      ${link.hreflang} → ${link.href}\n`);
+      }
+    }
+    if (diff.hreflangOnlyInRaw.length > 0) {
+      process.stdout.write(`    hreflang only in raw HTML (removed after render):\n`);
+      for (const link of diff.hreflangOnlyInRaw) {
+        process.stdout.write(`      ${link.hreflang} → ${link.href}\n`);
+      }
+    }
+    if (diff.canonicalChanged) {
+      process.stdout.write(
+        `    canonical changed: raw="${diff.rawCanonical ?? 'none'}" → rendered="${diff.renderedCanonical ?? 'none'}"\n`,
+      );
+    }
+    process.stdout.write('\n');
+  }
 }
 
 program.parse(process.argv);

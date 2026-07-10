@@ -13,6 +13,9 @@ importers:
       '@hreflang-check/core':
         specifier: workspace:*
         version: link:../core
+      '@hreflang-check/render':
+        specifier: workspace:*
+        version: link:../render
       '@hreflang-check/reporter-html':
         specifier: workspace:*
         version: link:../reporter-html
@@ -70,6 +73,9 @@ importers:
       '@hreflang-check/core':
         specifier: workspace:*
         version: link:../core
+      '@hreflang-check/render':
+        specifier: workspace:*
+        version: link:../render
     devDependencies:
       tsup:
         specifier: ^8.0.0
