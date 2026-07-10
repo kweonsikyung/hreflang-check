@@ -1,0 +1,39 @@
+{
+  "name": "@hreflang-check/next",
+  "version": "0.1.0",
+  "description": "Next.js adapter for hreflang-check — auto-detects locales from next.config.js",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "test": "vitest run"
+  },
+  "keywords": ["hreflang", "seo", "nextjs", "i18n", "multilingual"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kweonsikyung/hreflang-check.git"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "next": ">=13.0.0"
+  },
+  "peerDependenciesMeta": {
+    "next": { "optional": true }
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^1.0.0"
+  }
+}

@@ -42,6 +42,7 @@
   },
   "dependencies": {
     "@hreflang-check/core": "workspace:*",
+    "@hreflang-check/next": "workspace:*",
     "@hreflang-check/render": "workspace:*",
     "@hreflang-check/reporter-html": "workspace:*",
     "commander": "^12.0.0"
