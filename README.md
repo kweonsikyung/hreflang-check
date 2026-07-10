@@ -37,16 +37,27 @@ npx hreflang-check check \
 Example output:
 
 ```
-Page: /about
-  ✓ ko  200  hreflang symmetric  canonical OK
-  ✓ en  200  hreflang symmetric  canonical OK
-  ✗ ja  404  MISSING — declared in ko/en hreflang but not reachable
+Pages fetched:
+    200  https://example.com/en/about
+    200  https://example.com/ko/about
+    404  https://example.com/ja/about !
 
-Page: /pricing
-  ✓ ko  200  hreflang symmetric  canonical OK
-  ✗ en  200  hreflang MISMATCH — canonical points to /pricing?ref=en, not self
+3 page(s) fetched
 
-2 issues found across 2 pages. Exiting with code 1.
+Status Code Matrix:
+  URL                                    en     ko     ja
+  --------------------------------------------------------
+  https://example.com/en/about          200    200   404!
+
+Issues found: 2
+
+  [missing-reciprocal] (1)
+    https://example.com/en/about
+    Page declares hreflang "ja" → https://example.com/ja/about but that page does not reciprocate
+
+  [status-non-200] (1)
+    https://example.com/ja/about
+    HTTP 404
 ```
 
 ## What it checks (Phase 1)
@@ -78,7 +89,7 @@ JSON output is designed for piping into other tooling or custom reporting.
 
 - Not a source-code linter for `generateMetadata` / `next-intl` config — it doesn't read your codebase at all.
 - Not a replacement for `next-sitemap` — use that to _generate_ your sitemap, use this to _verify_ what it produces actually serves correctly.
-- Not a full-page rendering tool by default — no headless browser, no JS execution, so it's fast and dependency-light. Full-render mode (via Playwright) is planned as an opt-in package for teams that specifically need to check post-hydration metadata.
+- Not a full-page rendering tool by default — no headless browser, no JS execution, so it's fast and dependency-light. Use the `--render` flag (opt-in, requires `playwright`) to diff raw HTML against the fully-rendered DOM.
 
 ## GitHub Actions
 
@@ -129,7 +140,8 @@ jobs:
 
 - [x] Phase 1 — status code matrix, hreflang symmetry, canonical integrity, JSON/table output
 - [x] Phase 2 — redirect chain analysis, static HTML report generation, official GitHub Action
-- [ ] Phase 3 — opt-in full-render mode (Playwright), Next.js config auto-detection
+- [x] Phase 3 — opt-in full-render mode via `--render` flag (`@hreflang-check/render`)
+- [ ] Phase 4 — Next.js config auto-detection (`@hreflang-check/next`)
 
 ## Contributing
 
