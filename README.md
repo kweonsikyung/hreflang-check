@@ -28,7 +28,10 @@ npx hreflang-check check --url https://example.com/sitemap.xml --locales ko,en,j
 Or against an explicit list of URLs:
 
 ```bash
-npx hreflang-check check --urls https://example.com/about,https://example.com/pricing --locales ko,en,ja
+npx hreflang-check check \
+  --url https://example.com/about \
+  --url https://example.com/pricing \
+  --locales ko,en,ja
 ```
 
 Example output:
