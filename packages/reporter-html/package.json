@@ -16,7 +16,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@hreflang-check/core": "workspace:*"
+    "@hreflang-check/core": "workspace:*",
+    "@hreflang-check/render": "workspace:*"
   },
   "devDependencies": {
     "tsup": "^8.0.0",

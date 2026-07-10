@@ -1,6 +1,7 @@
 import type { CheckResult, PageData, RedirectChain } from '@hreflang-check/core';
+import type { RenderDiff } from '@hreflang-check/render';
 
-export function generateHtmlReport(result: CheckResult): string {
+export function generateHtmlReport(result: CheckResult, renderDiffs?: RenderDiff[]): string {
   const { pages, issues, redirectChains } = result;
   const failCount = issues.length;
   const passRate = pages.length > 0 ? Math.round((pages.filter((p) => p.statusCode === 200).length / pages.length) * 100) : 0;
@@ -76,6 +77,12 @@ tr.issue-row{background:#fff8f8}
     <h2>Redirect Chains</h2>
     ${renderRedirectTable(redirectChains)}
   </div>
+
+  ${renderDiffs ? `
+  <div class="section">
+    <h2>JS Render Diffs ${renderDiffs.some((d) => d.hasDiff) ? '<span class="badge badge-fail">diffs found</span>' : '<span class="badge badge-pass">no diffs</span>'}</h2>
+    ${renderRenderDiffsTable(renderDiffs)}
+  </div>` : ''}
 
   <div class="section">
     <h2>All Pages</h2>
@@ -172,6 +179,30 @@ function renderRedirectTable(chains: RedirectChain[]): string {
 
   return `<table>
     <thead><tr><th>Start URL</th><th>Chain</th><th>Status</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+function renderRenderDiffsTable(diffs: RenderDiff[]): string {
+  const active = diffs.filter((d) => d.hasDiff);
+  if (active.length === 0) {
+    return '<p class="empty">Raw HTML matches fully-rendered DOM for all pages.</p>';
+  }
+  const rows = active.map((diff) => {
+    const jsOnly = diff.hreflangOnlyInJs.map((l) => `${esc(l.hreflang)}: ${esc(l.href)}`).join('<br>');
+    const rawOnly = diff.hreflangOnlyInRaw.map((l) => `${esc(l.hreflang)}: ${esc(l.href)}`).join('<br>');
+    const canonicalRow = diff.canonicalChanged
+      ? `<span class="badge badge-fail">canonical changed</span> ${esc(diff.rawCanonical ?? 'none')} → ${esc(diff.renderedCanonical ?? 'none')}`
+      : '';
+    return `<tr>
+      <td class="mono">${esc(diff.url)}</td>
+      <td>${jsOnly ? `<span class="badge badge-fail">JS-only</span><br><span class="mono">${jsOnly}</span>` : '<span style="color:#aaa">—</span>'}</td>
+      <td>${rawOnly ? `<span class="badge badge-warn">raw-only</span><br><span class="mono">${rawOnly}</span>` : '<span style="color:#aaa">—</span>'}</td>
+      <td>${canonicalRow || '<span style="color:#aaa">—</span>'}</td>
+    </tr>`;
+  }).join('');
+  return `<table>
+    <thead><tr><th>URL</th><th>hreflang in JS only</th><th>hreflang in raw only</th><th>Canonical</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>`;
 }
