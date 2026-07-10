@@ -18,6 +18,10 @@ inputs:
   report:
     description: Path to write an HTML report file (e.g. ./hreflang-report.html)
     required: false
+  render:
+    description: Also fetch each page with Playwright and diff raw HTML vs fully-rendered DOM (requires playwright installed in the calling repo)
+    required: false
+    default: 'false'
   fail-on-error:
     description: Fail the action when issues are found
     required: false
@@ -52,6 +56,7 @@ runs:
         INPUT_LOCALES: ${{ inputs.locales }}
         INPUT_FORMAT: ${{ inputs.format }}
         INPUT_REPORT: ${{ inputs.report }}
+        INPUT_RENDER: ${{ inputs.render }}
         INPUT_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
       run: |
         ARGS=""
@@ -73,6 +78,10 @@ runs:
 
         if [ -n "$INPUT_REPORT" ]; then
           ARGS="$ARGS --report $INPUT_REPORT"
+        fi
+
+        if [ "$INPUT_RENDER" = "true" ]; then
+          ARGS="$ARGS --render"
         fi
 
         ARGS="$ARGS --format $INPUT_FORMAT"
