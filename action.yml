@@ -22,6 +22,9 @@ inputs:
     description: Also fetch each page with Playwright and diff raw HTML vs fully-rendered DOM (requires playwright installed in the calling repo)
     required: false
     default: 'false'
+  next-config:
+    description: Path to next.config.js/mjs — auto-detects i18n.locales (overrides locales input)
+    required: false
   fail-on-error:
     description: Fail the action when issues are found
     required: false
@@ -32,11 +35,11 @@ runs:
   steps:
     - uses: pnpm/action-setup@v4
       with:
-        version: latest
+        version: '10'
 
     - uses: actions/setup-node@v4
       with:
-        node-version: '20'
+        node-version: '22'
 
     - name: Install dependencies
       shell: bash
@@ -57,6 +60,7 @@ runs:
         INPUT_FORMAT: ${{ inputs.format }}
         INPUT_REPORT: ${{ inputs.report }}
         INPUT_RENDER: ${{ inputs.render }}
+        INPUT_NEXT_CONFIG: ${{ inputs.next-config }}
         INPUT_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
       run: |
         ARGS=""
@@ -82,6 +86,10 @@ runs:
 
         if [ "$INPUT_RENDER" = "true" ]; then
           ARGS="$ARGS --render"
+        fi
+
+        if [ -n "$INPUT_NEXT_CONFIG" ]; then
+          ARGS="$ARGS --next-config $INPUT_NEXT_CONFIG"
         fi
 
         ARGS="$ARGS --format $INPUT_FORMAT"
