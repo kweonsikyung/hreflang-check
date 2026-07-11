@@ -134,6 +134,7 @@ jobs:
 | `format` | no | `table` | `table` or `json` |
 | `report` | no | — | Path to write HTML report |
 | `render` | no | `false` | Diff raw HTML vs Playwright-rendered DOM (requires playwright) |
+| `next-config` | no | — | Path to next.config.js/mjs — auto-detects locales from i18n config |
 | `fail-on-error` | no | `true` | Fail action on any issue |
 
 ## Roadmap
