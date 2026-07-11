@@ -1,7 +1,14 @@
 {
-  "name": "@hreflang-check/render",
+  "name": "hreflang-check-render",
   "version": "0.1.0",
+  "description": "Playwright-based full-render adapter for hreflang-check",
   "type": "module",
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -21,7 +28,7 @@
     "playwright": { "optional": true }
   },
   "dependencies": {
-    "@hreflang-check/core": "workspace:*"
+    "hreflang-check-core": "workspace:*"
   },
   "devDependencies": {
     "tsup": "^8.0.0",

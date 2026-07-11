@@ -1,8 +1,15 @@
 {
-  "name": "@hreflang-check/reporter-html",
+  "name": "hreflang-check-reporter-html",
   "version": "0.1.0",
+  "description": "HTML report generator for hreflang-check",
   "type": "module",
   "main": "./dist/index.cjs",
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -16,8 +23,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@hreflang-check/core": "workspace:*",
-    "@hreflang-check/render": "workspace:*"
+    "hreflang-check-core": "workspace:*",
+    "hreflang-check-render": "workspace:*"
   },
   "devDependencies": {
     "tsup": "^8.0.0",

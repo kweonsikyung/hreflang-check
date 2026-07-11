@@ -1,5 +1,5 @@
-import type { CheckResult, PageData, RedirectChain } from '@hreflang-check/core';
-import type { RenderDiff } from '@hreflang-check/render';
+import type { CheckResult, PageData, RedirectChain } from 'hreflang-check-core';
+import type { RenderDiff } from 'hreflang-check-render';
 
 export function generateHtmlReport(result: CheckResult, renderDiffs?: RenderDiff[]): string {
   const { pages, issues, redirectChains } = result;

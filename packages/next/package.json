@@ -1,5 +1,5 @@
 {
-  "name": "@hreflang-check/next",
+  "name": "hreflang-check-next",
   "version": "0.1.0",
   "description": "Next.js adapter for hreflang-check — auto-detects locales from next.config.js",
   "type": "module",
@@ -24,6 +24,9 @@
     "url": "https://github.com/kweonsikyung/hreflang-check.git"
   },
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "peerDependencies": {
     "next": ">=13.0.0"
   },

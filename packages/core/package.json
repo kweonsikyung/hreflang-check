@@ -1,10 +1,17 @@
 {
-  "name": "@hreflang-check/core",
+  "name": "hreflang-check-core",
   "version": "0.1.0",
+  "description": "Core crawler and validators for hreflang-check — framework-agnostic",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

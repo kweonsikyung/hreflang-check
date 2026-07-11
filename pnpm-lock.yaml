@@ -10,21 +10,21 @@ importers:
 
   packages/cli:
     dependencies:
-      '@hreflang-check/core':
-        specifier: workspace:*
-        version: link:../core
-      '@hreflang-check/next':
-        specifier: workspace:*
-        version: link:../next
-      '@hreflang-check/render':
-        specifier: workspace:*
-        version: link:../render
-      '@hreflang-check/reporter-html':
-        specifier: workspace:*
-        version: link:../reporter-html
       commander:
         specifier: ^12.0.0
         version: 12.1.0
+      hreflang-check-core:
+        specifier: workspace:*
+        version: link:../core
+      hreflang-check-next:
+        specifier: workspace:*
+        version: link:../next
+      hreflang-check-render:
+        specifier: workspace:*
+        version: link:../render
+      hreflang-check-reporter-html:
+        specifier: workspace:*
+        version: link:../reporter-html
     devDependencies:
       tsup:
         specifier: ^8.0.0
@@ -73,7 +73,7 @@ importers:
 
   packages/render:
     dependencies:
-      '@hreflang-check/core':
+      hreflang-check-core:
         specifier: workspace:*
         version: link:../core
       playwright:
@@ -92,10 +92,10 @@ importers:
 
   packages/reporter-html:
     dependencies:
-      '@hreflang-check/core':
+      hreflang-check-core:
         specifier: workspace:*
         version: link:../core
-      '@hreflang-check/render':
+      hreflang-check-render:
         specifier: workspace:*
         version: link:../render
     devDependencies:

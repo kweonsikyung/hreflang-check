@@ -1,11 +1,11 @@
 import { Command } from 'commander';
 import { writeFileSync } from 'node:fs';
-import { check, parseSitemap } from '@hreflang-check/core';
-import type { CheckResult, Issue, PageData, RedirectChain } from '@hreflang-check/core';
-import { generateHtmlReport } from '@hreflang-check/reporter-html';
-import { fetchPageRendered, comparePageData } from '@hreflang-check/render';
-import type { RenderDiff, RenderOptions } from '@hreflang-check/render';
-import { readNextI18nConfig, findNextConfig } from '@hreflang-check/next';
+import { check, parseSitemap } from 'hreflang-check-core';
+import type { CheckResult, Issue, PageData, RedirectChain } from 'hreflang-check-core';
+import { generateHtmlReport } from 'hreflang-check-reporter-html';
+import { fetchPageRendered, comparePageData } from 'hreflang-check-render';
+import type { RenderDiff, RenderOptions } from 'hreflang-check-render';
+import { readNextI18nConfig, findNextConfig } from 'hreflang-check-next';
 
 const program = new Command();
 

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { comparePageData } from './index.js';
-import type { PageData } from '@hreflang-check/core';
+import type { PageData } from 'hreflang-check-core';
 
 const page = (overrides: Partial<PageData>): PageData => ({
   url: 'https://example.com/en',

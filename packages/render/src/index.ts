@@ -1,4 +1,4 @@
-import type { PageData, HreflangLink } from '@hreflang-check/core';
+import type { PageData, HreflangLink } from 'hreflang-check-core';
 
 export interface RenderOptions {
   userAgent?: string;

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { generateHtmlReport } from './index.js';
-import type { CheckResult } from '@hreflang-check/core';
+import type { CheckResult } from 'hreflang-check-core';
 
 const cleanResult: CheckResult = {
   pages: [
