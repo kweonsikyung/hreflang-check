@@ -85,6 +85,27 @@ npx hreflang-check check --url ... --locales ... --format json
 
 JSON output is designed for piping into other tooling or custom reporting.
 
+## CLI Reference
+
+```
+hreflang-check check [options]
+```
+
+| Flag | Default | Description |
+|---|---|---|
+| `--sitemap <url>` | — | Sitemap XML URL to crawl (discovers all page URLs) |
+| `--url <url>` | — | Explicit page URL to check — repeatable |
+| `--locales <locales>` | — | Expected locale codes, comma-separated (e.g. `en,ko,ja`) |
+| `--next-config <path>` | — | Path to next.config.js/mjs — auto-detects `i18n.locales` |
+| `--format <format>` | `table` | Output format: `table` or `json` |
+| `--report <path>` | — | Write a self-contained HTML report to this path |
+| `--render` | off | Fetch each page with Playwright and diff raw HTML vs rendered DOM |
+| `--concurrency <n>` | `5` | Max concurrent HTTP requests |
+| `--user-agent <ua>` | `hreflang-check/0.1.0` | Custom User-Agent string |
+| `--spoof-googlebot` | off | Send Googlebot User-Agent (opt-in — some sites serve different content to known bot UAs) |
+
+Either `--sitemap` or at least one `--url` is required. `--locales` and `--next-config` are optional but enable the missing-locale check.
+
 ## What this is _not_
 
 - Not a source-code linter for `generateMetadata` / `next-intl` config — it doesn't read your codebase at all.
@@ -142,7 +163,7 @@ jobs:
 - [x] Phase 1 — status code matrix, hreflang symmetry, canonical integrity, JSON/table output
 - [x] Phase 2 — redirect chain analysis, static HTML report generation, official GitHub Action
 - [x] Phase 3 — opt-in full-render mode via `--render` flag (`@hreflang-check/render`)
-- [ ] Phase 4 — Next.js config auto-detection (`@hreflang-check/next`)
+- [x] Phase 4 — Next.js config auto-detection via `--next-config` flag (`@hreflang-check/next`)
 
 ## Contributing
 
