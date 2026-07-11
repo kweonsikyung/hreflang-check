@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import './globals.css';
 
+const BASE_URL = 'https://kweonsikyung.github.io/hreflang-check';
+
 export const metadata: Metadata = {
   title: 'hreflang-check — Multilingual SEO Verification',
   description:
@@ -9,6 +11,15 @@ export const metadata: Metadata = {
     title: 'hreflang-check',
     description: 'Catch multilingual SEO bugs before Googlebot does.',
     type: 'website',
+    url: BASE_URL,
+  },
+  alternates: {
+    canonical: BASE_URL,
+    languages: {
+      'en': BASE_URL,
+      'ko': `${BASE_URL}/ko`,
+      'x-default': BASE_URL,
+    },
   },
 };
 
